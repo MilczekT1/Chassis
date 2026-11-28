@@ -9,13 +9,13 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 @TestAppIntegrationTest
 class ObservabilityIT {
 
     @Autowired
-    private TestRestTemplate restTemplate;
+    private RestTestClient restTestClient;
 
     @Autowired
     private MeterRegistry meterRegistry;
@@ -35,7 +35,7 @@ class ObservabilityIT {
             final var metricBefore = meterRegistry.counter("counter.hit").count();
 
             // when
-            restTemplate.getForEntity("/metrics/counter", String.class);
+            hitCounter();
 
             // then
             metricsVerifier.assertMetric("counter.hit")
@@ -53,14 +53,18 @@ class ObservabilityIT {
         void shouldVerifyMetricValue(MetricsVerifier metricsVerifier) {
             // given
             final var metricBefore = meterRegistry.counter("counter.hit").count();
-            restTemplate.getForEntity("/metrics/counter", String.class);
-            restTemplate.getForEntity("/metrics/counter", String.class);
+            hitCounter();
+            hitCounter();
 
             metricsVerifier.assertMetric("counter.hit")
                     .withTag("service.name", "chassis-test-app")
                     .hasValueGreaterThan(metricBefore + 1.0)
                     .hasValueGreaterThanOrEqualTo(metricBefore + 2.0)
                     .hasValue(metricBefore + 2.0);
+        }
+
+        private void hitCounter() {
+            restTestClient.get().uri("/metrics/counter").exchangeSuccessfully();
         }
     }
 
@@ -69,11 +73,14 @@ class ObservabilityIT {
             " mvn test -Dspring-boot.run.jvmArguments=\"-javaagent:agent/grafana-opentelemetry-java.jar")
     void shouldVerifyTracingResponseHeaders(TraceVerifier traceVerifier) {
         // when
-        final var response = restTemplate.getForEntity("/metrics/counter", String.class);
+        final var headers = restTestClient.get().uri("/metrics/counter")
+                .exchange()
+                .returnResult()
+                .getResponseHeaders();
         // then
-        traceVerifier.assertResponseHasValidTraceHeaders(response);
+        traceVerifier.assertResponseHasValidTraceHeaders(headers);
         // and
-        traceVerifier.assertTraceIdValid(response.getHeaders().getFirst("Trace-Id"));
-        traceVerifier.assertSpanIdValid(response.getHeaders().getFirst("Span-Id"));
+        traceVerifier.assertTraceIdValid(headers.getFirst("Trace-Id"));
+        traceVerifier.assertSpanIdValid(headers.getFirst("Span-Id"));
     }
 }

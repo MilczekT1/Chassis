@@ -1,5 +1,6 @@
 package io.github.milczekt1.chassis.test.observability;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,13 +19,21 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <h3>Example Usage:</h3>
  * <pre>
  * {@code
+ * @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+ * @AutoConfigureRestTestClient
  * @ExtendWith(TraceVerifierExtension.class)
  * class TracingIT {
  *
+ *     @Autowired
+ *     RestTestClient restTestClient;
+ *
  *     @Test
- *     void testResponseHeaders(TraceVerifier traceVerifier, TestRestTemplate restTemplate) {
- *         ResponseEntity<String> response = restTemplate.getForEntity("/api/test", String.class);
- *         traceVerifier.assertResponseHasValidTraceHeaders(response);
+ *     void testResponseHeaders(TraceVerifier traceVerifier) {
+ *         HttpHeaders headers = restTestClient.get().uri("/api/test")
+ *                 .exchange()
+ *                 .returnResult()
+ *                 .getResponseHeaders();
+ *         traceVerifier.assertResponseHasValidTraceHeaders(headers);
  *     }
  *
  *     @Test
@@ -112,18 +121,24 @@ public class TraceVerifier {
     }
 
     public TraceVerifier assertResponseHasValidTraceHeaders(ResponseEntity<?> response) {
-        assertThat(response.getHeaders())
+        return assertResponseHasValidTraceHeaders(response.getHeaders());
+    }
+
+    /**
+     * Asserts the response carries valid {@code Trace-Id} and {@code Span-Id} headers.
+     *
+     * @param responseHeaders for example {@code ExchangeResult#getResponseHeaders()} from {@code RestTestClient}
+     */
+    public TraceVerifier assertResponseHasValidTraceHeaders(HttpHeaders responseHeaders) {
+        assertThat(responseHeaders)
                 .as("Response should contain Trace-Id header")
                 .matches(headers -> headers.getFirst("Trace-Id") != null);
-        assertThat(response.getHeaders())
+        assertThat(responseHeaders)
                 .as("Response should contain Span-Id header")
                 .matches(headers -> headers.getFirst("Span-Id") != null);
 
-        String traceId = response.getHeaders().getFirst("Trace-Id");
-        String spanId = response.getHeaders().getFirst("Span-Id");
-
-        assertTraceIdValid(traceId);
-        assertSpanIdValid(spanId);
+        assertTraceIdValid(responseHeaders.getFirst("Trace-Id"));
+        assertSpanIdValid(responseHeaders.getFirst("Span-Id"));
 
         return this;
     }

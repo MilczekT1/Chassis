@@ -10,7 +10,11 @@ import java.nio.file.Path;
 
 import static io.github.milczekt1.chassis.rewrite.ChassisTestRepository.LEGACY;
 import static io.github.milczekt1.chassis.rewrite.ChassisTestRepository.target;
+import static io.github.milczekt1.chassis.rewrite.TestPoms.AUTO_CONFIGURE_TEST_REST_TEMPLATE_TEST;
 import static io.github.milczekt1.chassis.rewrite.TestPoms.REST_CLIENT;
+import static io.github.milczekt1.chassis.rewrite.TestPoms.REST_TEST_CLIENT_TEST;
+import static io.github.milczekt1.chassis.rewrite.TestPoms.REST_TEST_CLIENT_TYPES;
+import static io.github.milczekt1.chassis.rewrite.TestPoms.TEST_REST_TEMPLATE_TEST;
 import static io.github.milczekt1.chassis.rewrite.TestPoms.dependency;
 import static io.github.milczekt1.chassis.rewrite.TestPoms.modulePom;
 import static org.openrewrite.java.Assertions.java;
@@ -30,7 +34,9 @@ class AddSpringBootRestclientWhereUsedTest implements RewriteTest {
     public void defaults(RecipeSpec spec) {
         spec.recipeFromResources("io.github.milczekt1.chassis.AddSpringBootRestclientWhereUsed")
                 .executionContext(ChassisTestRepository.executionContext(repository, LEGACY, target()))
-                .parser(JavaParser.fromJavaVersion().classpath("spring-boot-restclient", "jspecify"));
+                .parser(JavaParser.fromJavaVersion()
+                        .classpath("spring-boot-restclient", "jspecify")
+                        .dependsOn(REST_TEST_CLIENT_TYPES));
     }
 
     @Test
@@ -47,6 +53,29 @@ class AddSpringBootRestclientWhereUsedTest implements RewriteTest {
                 pomXml(modulePom("app", target(), ""),
                         modulePom("app", target(), dependency("org.springframework.boot", "spring-boot-restclient", "test"))),
                 srcTestJava(java(REST_CLIENT))));
+    }
+
+    @Test
+    void addsAtTestScopeWhereTestsUseTestRestTemplate() {
+        rewriteRun(mavenProject("app",
+                pomXml(modulePom("app", target(), ""),
+                        modulePom("app", target(), dependency("org.springframework.boot", "spring-boot-restclient", "test"))),
+                srcTestJava(java(TEST_REST_TEMPLATE_TEST))));
+    }
+
+    @Test
+    void addsAtTestScopeWhereTestsUseAutoConfigureTestRestTemplate() {
+        rewriteRun(mavenProject("app",
+                pomXml(modulePom("app", target(), ""),
+                        modulePom("app", target(), dependency("org.springframework.boot", "spring-boot-restclient", "test"))),
+                srcTestJava(java(AUTO_CONFIGURE_TEST_REST_TEMPLATE_TEST))));
+    }
+
+    @Test
+    void leavesModuleUsingOnlyRestTestClient() {
+        rewriteRun(mavenProject("app",
+                pomXml(modulePom("app", target(), "")),
+                srcTestJava(java(REST_TEST_CLIENT_TEST))));
     }
 
     @Test

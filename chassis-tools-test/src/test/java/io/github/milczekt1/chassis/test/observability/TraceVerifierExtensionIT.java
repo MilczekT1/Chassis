@@ -7,7 +7,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import java.util.stream.Stream;
@@ -122,23 +121,22 @@ class TraceVerifierExtensionIT {
         HttpHeaders headers = new HttpHeaders();
         headers.add("Trace-Id", "aaaabbbbccccdddd1111222233334444");
         headers.add("Span-Id", "0011223344556677");
-        ResponseEntity<String> response = new ResponseEntity<>("test", headers, HttpStatus.OK);
 
         // When/Then - verify headers present and valid
         assertThatCode(() ->
-                traceVerifier.assertResponseHasValidTraceHeaders(response)
+                traceVerifier.assertResponseHasValidTraceHeaders(headers)
         ).doesNotThrowAnyException();
     }
 
     @Test
     void shouldFailWhenResponseMissingTraceHeaders(TraceVerifier traceVerifier) {
         // Given
-        ResponseEntity<String> response = ResponseEntity.ok("test");
+        HttpHeaders headers = new HttpHeaders();
 
         // When Then
         assertThatExceptionOfType(AssertionError.class)
                 .isThrownBy(() ->
-                        traceVerifier.assertResponseHasValidTraceHeaders(response)
+                        traceVerifier.assertResponseHasValidTraceHeaders(headers)
                 )
                 .withMessageContaining("Trace-Id");
     }
@@ -149,14 +147,26 @@ class TraceVerifierExtensionIT {
         HttpHeaders headers = new HttpHeaders();
         headers.add("Trace-Id", "invalid");
         headers.add("Span-Id", "0011223344556677");
-        ResponseEntity<String> response = new ResponseEntity<>("test", headers, HttpStatus.OK);
 
         // When/Then - verify assertion fails
         assertThatExceptionOfType(AssertionError.class)
                 .isThrownBy(() ->
-                        traceVerifier.assertResponseHasValidTraceHeaders(response)
+                        traceVerifier.assertResponseHasValidTraceHeaders(headers)
                 )
                 .withMessageContaining("32 hex characters");
+    }
+
+    @Test
+    void shouldFailWhenResponseEntityMissingTraceHeaders(TraceVerifier traceVerifier) {
+        // Given
+        ResponseEntity<String> response = ResponseEntity.ok("test");
+
+        // When Then
+        assertThatExceptionOfType(AssertionError.class)
+                .isThrownBy(() ->
+                        traceVerifier.assertResponseHasValidTraceHeaders(response)
+                )
+                .withMessageContaining("Trace-Id");
     }
 }
 

@@ -24,6 +24,47 @@ final class TestPoms {
             }
             """;
 
+    static final String TEST_REST_TEMPLATE_TEST = """
+            package com.example;
+
+            import org.springframework.boot.resttestclient.TestRestTemplate;
+
+            class ClientIT {
+                TestRestTemplate restTemplate;
+            }
+            """;
+
+    static final String AUTO_CONFIGURE_TEST_REST_TEMPLATE_TEST = """
+            package com.example;
+
+            import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+
+            @AutoConfigureTestRestTemplate
+            @interface ServiceIntegrationTest {
+            }
+            """;
+
+    static final String REST_TEST_CLIENT_TEST = """
+            package com.example;
+
+            import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
+
+            @AutoConfigureRestTestClient
+            class ClientIT {
+            }
+            """;
+
+    /**
+     * Stand-ins for the spring-boot-resttestclient types {@link #TEST_REST_TEMPLATE_TEST},
+     * {@link #AUTO_CONFIGURE_TEST_REST_TEMPLATE_TEST} and {@link #REST_TEST_CLIENT_TEST} use, for
+     * {@code JavaParser.Builder.dependsOn}.
+     */
+    static final String[] REST_TEST_CLIENT_TYPES = {
+            "package org.springframework.boot.resttestclient; public class TestRestTemplate {}",
+            "package org.springframework.boot.resttestclient.autoconfigure; public @interface AutoConfigureTestRestTemplate {}",
+            "package org.springframework.boot.resttestclient.autoconfigure; public @interface AutoConfigureRestTestClient {}"
+    };
+
     static final String CONTRACT_BASE = """
             package com.example;
 

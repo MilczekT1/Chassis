@@ -15,13 +15,20 @@ import org.junit.jupiter.api.extension.ParameterResolver;
  * <h3>Example Usage:</h3>
  * <pre>
  * {@code
- * @SpringBootTest
+ * @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+ * @AutoConfigureRestTestClient
  * @ExtendWith(TraceVerifierExtension.class)
  * class TracingIT {
+ *     @Autowired
+ *     RestTestClient restTestClient;
+ *
  *     @Test
- *     void testTracing(TraceVerifier traceVerifier, TestRestTemplate restTemplate) {
- *         ResponseEntity<String> response = restTemplate.getForEntity("/api/test", String.class);
- *         traceVerifier.assertResponseHasValidTraceHeaders(response);
+ *     void testTracing(TraceVerifier traceVerifier) {
+ *         HttpHeaders headers = restTestClient.get().uri("/api/test")
+ *                 .exchange()
+ *                 .returnResult()
+ *                 .getResponseHeaders();
+ *         traceVerifier.assertResponseHasValidTraceHeaders(headers);
  *
  *         String traceparent = "00-aaaabbbbccccdddd1111222233334444-0011223344556677-01";
  *         traceVerifier.assertTraceIdValid(traceVerifier.extractTraceIdFromTraceparent(traceparent));

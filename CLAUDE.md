@@ -114,6 +114,11 @@ uses both `@WithMongo` and `@WithPostgres`.
 Configured via `chassis.observability.*` in `application.yaml`. OTLP export uses the OpenTelemetry Java Agent with
 standard `OTEL_*` environment variables. See `chassis-test-app/OBSERVABILITY.md` for full configuration reference.
 
+## READMEs
+
+Write READMEs for a human reader: concise and short. Keep what a reader needs to use the feature; leave API
+variants, edge cases and details the Javadoc already covers out.
+
 ## Changelog Rule
 
 When completing any meaningful change (new feature, dependency update, bug fix, refactor), add a dated entry to the

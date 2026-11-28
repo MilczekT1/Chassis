@@ -40,14 +40,25 @@ name: io.github.milczekt1.chassis.AddSpringBootRestclientWhereUsed
 displayName: Add spring-boot-restclient where code uses it
 description: >-
   Needed when upgrading from Chassis 0.5.5 or earlier: spring-cloud-context 5.1 (Spring Cloud 2026.0) no longer brings
-  spring-boot-restclient. Adds it to modules whose code uses org.springframework.boot.restclient and no longer get it,
-  at test scope when only tests use it.
+  spring-boot-restclient, and chassis-tools-test does not bring it either. Adds it to modules whose code uses
+  org.springframework.boot.restclient, TestRestTemplate or @AutoConfigureTestRestTemplate and no longer get it, at test
+  scope when only tests use it.
 recipeList:
   - org.openrewrite.maven.AddDependency:
       groupId: org.springframework.boot
       artifactId: spring-boot-restclient
       version: latest.release
       onlyIfUsing: org.springframework.boot.restclient..*
+  - org.openrewrite.maven.AddDependency:
+      groupId: org.springframework.boot
+      artifactId: spring-boot-restclient
+      version: latest.release
+      onlyIfUsing: org.springframework.boot.resttestclient.TestRestTemplate
+  - org.openrewrite.maven.AddDependency:
+      groupId: org.springframework.boot
+      artifactId: spring-boot-restclient
+      version: latest.release
+      onlyIfUsing: org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: io.github.milczekt1.chassis.AddSpringCloudContractWhereUsed

@@ -345,21 +345,26 @@ class MetricsIT {
 
 ```java
 
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureRestTestClient
 @ExtendWith(TraceVerifierExtension.class)
 class TracingIT {
+    @Autowired
+    RestTestClient restTestClient;
+
     @Test
     void testTracing(TraceVerifier verifier) {
-        String traceId = verifier.getCurrentTraceId();
-        verifier.assertTraceIdValid(traceId);
+        // Verify response has valid Trace-Id and Span-Id headers
+        HttpHeaders headers = restTestClient.get().uri("/api")
+                .exchange()
+                .returnResult()
+                .getResponseHeaders();
+        verifier.assertResponseHasValidTraceHeaders(headers);
 
-        // Verify response has trace headers
-        ResponseEntity<?> response = restTemplate.getForEntity("/api", String.class);
-        verifier.assertResponseHasTraceHeaders(response);
-
-        // Verify trace propagation
-        String parentTraceId = "aaaabbbbccccdddd1111222233334444";
-        String childTraceId = response.getHeaders().getFirst("Trace-Id");
-        verifier.assertTracePropagated(parentTraceId, childTraceId);
+        // Verify IDs taken from a W3C traceparent header
+        String traceparent = "00-aaaabbbbccccdddd1111222233334444-0011223344556677-01";
+        verifier.assertTraceIdValid(verifier.extractTraceIdFromTraceparent(traceparent));
+        verifier.assertSpanIdValid(verifier.extractSpanIdFromTraceparent(traceparent));
     }
 }
 ```
@@ -397,6 +402,13 @@ Collection returned on endpoint: /api/logs/withCollection, size: 2, status: 200
 
 ##### 28.11.2026
 
+* Added `TraceVerifier.assertResponseHasValidTraceHeaders(HttpHeaders)`, for `RestTestClient`
+  (`returnResult().getResponseHeaders()`); the `ResponseEntity` variant stays.
+* `chassis-tools-test` no longer brings `spring-boot-restclient`, which only `TestRestTemplate` needs: Spring Boot 4.2
+  deprecates `TestRestTemplate` for removal in favour of `RestTestClient` (`@AutoConfigureRestTestClient`).
+  `UpgradeChassis` adds it to modules that use `TestRestTemplate` or `@AutoConfigureTestRestTemplate`, at test scope
+  when only tests use them.
+  `chassis-test-app` tests use `RestTestClient`.
 * Chassis no longer brings or manages Spring Cloud Contract, which left the Spring Cloud release train:
   `chassis-tools-test` drops `spring-cloud-starter-contract-verifier` and `spring-cloud-contract-stub-runner`,
   `chassis-bom` no longer manages their versions and `chassis-parent` no longer manages

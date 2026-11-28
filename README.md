@@ -369,8 +369,6 @@ class TracingIT {
 }
 ```
 
-`assertResponseHasValidTraceHeaders` also takes the `ResponseEntity` a `TestRestTemplate` or `RestClient` returns.
-
 #### Logging
 
 Application automatically logs information around requests.
